@@ -22,6 +22,21 @@ After the hackathon we implemented coherent-core simulation (Bermejo & Cerezo, a
 - `src/ccs_bench.py` — sweeps on Y4/P4, e.g. `.venv/bin/python src/ccs_bench.py P4 q=24 H=8`
 - `src/ccs_plots.py` — figures in `blog/ccs_figures/`
 
+## Follow-up 2: the full method on Google's Willow circuits (in progress)
+
+We are now rebuilding the paper's full method and running it on the circuits Google released with its Willow OTOC experiment. The method covers coherent contacts, conditional averaging, nested-core control variates, an INT8 C statevector engine, the off-diagonal second-order OTOC and block estimators.
+
+On 40 qubits, second order at a 28-qubit core reaches SNR 6.81 against Google's reference (30 of 50 circuits), close to the paper's 7.28. First order is at 8.09 against the paper's 13.93. Status, results and how to resume: [`docs/willow.md`](docs/willow.md).
+
+- `src/willow_io.py`, `src/willow.py` — safe loader for the release, and the Willow circuits
+- `src/ccs_refine.py` — nested-core control variates
+- `src/engine/` — C statevector engine (FP32 / INT8 blocks), compiled on first use
+- `src/otoc_diag.py` — diagonal part of the second-order OTOC, and a block estimator for first order
+- `src/willow_bench.py`, `src/willow_report.py` — resumable runs in `results/willow/`, and their scores
+- `src/test_ccs.py` — checks against exact answers
+
+`src/ccs.py` now picks the core with the sum-over-paths rule, which works much better on the Willow circuits. `src/ccs_bench.py` and `src/ccs_plots.py` still use the earlier max-over-paths rule (`core=influence_max`), so the look-alike results and the first follow-up post reproduce as published.
+
 ## Layout
 
 - `src/runner.py` — resumable BlueQubit job runner (one result per line in `results/<C>__<tag>.jsonl`)

@@ -1,6 +1,8 @@
 """Benchmark CCS on the fSim look-alikes against exact values.
 
-python src/ccs_bench.py Y4 q=20 H=8 [cmax=4] [nobath] [core=influence|random|distance] [threads=N] [qs=0,1,2]
+python src/ccs_bench.py Y4 q=20 H=8 [cmax=4] [nobath] [core=influence_max|influence|random|distance] [threads=N] [qs=0,1,2]
+The default core rule here is influence_max (max over paths), which produced the existing Y4/P4 results and
+the figures in blog/ccs_followup.md; core=influence selects the sum-over-paths rule now used for the Willow runs.
 Appends one line per circuit to results/<C>__ccs_q<q>_H<H>[...].jsonl (resumable) and prints corr2/SNR/RMSE.
 """
 import sys, os, json, time
@@ -26,12 +28,12 @@ def main():
     kw = dict(a.split("=") for a in sys.argv[2:] if "=" in a)
     q, H, cmax = int(kw.get("q", 20)), int(kw.get("H", 4)), int(kw.get("cmax", 4))
     nobath = "nobath" in sys.argv
-    mode, threads = kw.get("core", "influence"), int(kw.get("threads", 0))
+    mode, threads = kw.get("core", "influence_max"), int(kw.get("threads", 0))
     fam = FAMILIES[C]
     U = fsim_grid(*fam["shape"], seed=1)
     n = U.num_qubits
     qs = [int(x) for x in kw["qs"].split(",")] if "qs" in kw else list(range(n))
-    tag = f"ccs_q{q}_H{H}" + (f"_c{cmax}" if cmax != 4 else "") + ("_nobath" if nobath else "") + ("" if mode == "influence" else f"_{mode}")
+    tag = f"ccs_q{q}_H{H}" + (f"_c{cmax}" if cmax != 4 else "") + ("_nobath" if nobath else "") + ("" if mode == "influence_max" else f"_{mode}")
     path = f"{ROOT}/results/{C}__{tag}.jsonl"
     done = set()
     if os.path.exists(path):

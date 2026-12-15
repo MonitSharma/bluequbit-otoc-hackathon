@@ -1,0 +1,232 @@
+[
+ {
+  "dataset": "40q_otoc1",
+  "run": "blocks_n16384_k3_c16",
+  "against": "vs exact",
+  "median_s": 64.95,
+  "n": 50,
+  "r": 0.9328,
+  "snr": 2.73,
+  "rmse": 0.0007
+ },
+ {
+  "dataset": "40q_otoc1",
+  "run": "ccs_otoc1_q28_H4",
+  "against": "vs exact",
+  "median_s": 95.15,
+  "n": 50,
+  "r": 0.9916,
+  "snr": 7.71,
+  "rmse": 0.000252
+ },
+ {
+  "dataset": "40q_otoc1",
+  "run": "ccs_otoc1_q28_H4_imax",
+  "against": "vs exact",
+  "median_s": 88.65,
+  "n": 22,
+  "r": 0.9774,
+  "snr": 4.7,
+  "rmse": 0.00127
+ },
+ {
+  "dataset": "40q_otoc1",
+  "run": "ccs_otoc1_q29_H4",
+  "against": "vs exact",
+  "median_s": 181.7,
+  "n": 50,
+  "r": 0.9924,
+  "snr": 8.09,
+  "rmse": 0.000252
+ },
+ {
+  "dataset": "40q_otoc1",
+  "run": "ccs_otoc1_q29_H4_L2d4conn_int8",
+  "against": "vs exact",
+  "median_s": 364.95,
+  "n": 10,
+  "r": 0.99,
+  "snr": 7.06,
+  "rmse": 0.000353
+ },
+ {
+  "dataset": "40q_otoc1",
+  "run": "ccs_otoc1_q29_H4_call",
+  "against": "vs exact",
+  "median_s": 182.64999999999998,
+  "n": 10,
+  "r": 0.9933,
+  "snr": 8.62,
+  "rmse": 0.000179
+ },
+ {
+  "dataset": "40q_otoc2",
+  "run": "ccs_otoc2_q26_H4",
+  "against": "off-diag vs Google 20-pair (diag_D16384_k2)",
+  "median_s": 28.5,
+  "n": 10,
+  "r": 0.7968,
+  "snr": 1.57,
+  "rmse": 0.0097
+ },
+ {
+  "dataset": "40q_otoc2",
+  "run": "ccs_otoc2_q26_H4",
+  "against": "off-diag vs Google 20-pair (diag_D16384_k4_p16384_s2)",
+  "median_s": 28.5,
+  "n": 10,
+  "r": 0.8579,
+  "snr": 1.88,
+  "rmse": 0.00944
+ },
+ {
+  "dataset": "40q_otoc2",
+  "run": "ccs_otoc2_q26_H4_imax",
+  "against": "off-diag vs Google 20-pair (diag_D16384_k2)",
+  "median_s": 42.05,
+  "n": 50,
+  "r": 0.8837,
+  "snr": 2.07,
+  "rmse": 0.0214
+ },
+ {
+  "dataset": "40q_otoc2",
+  "run": "ccs_otoc2_q26_H4_imax",
+  "against": "off-diag vs Google 20-pair (diag_D16384_k4_p16384_s2)",
+  "median_s": 42.05,
+  "n": 50,
+  "r": 0.8799,
+  "snr": 2.04,
+  "rmse": 0.0213
+ },
+ {
+  "dataset": "40q_otoc2",
+  "run": "ccs_otoc2_q28_H4",
+  "against": "off-diag vs Google 20-pair (diag_D16384_k2)",
+  "median_s": 116.69999999999999,
+  "n": 30,
+  "r": 0.9891,
+  "snr": 6.79,
+  "rmse": 0.00242
+ },
+ {
+  "dataset": "40q_otoc2",
+  "run": "ccs_otoc2_q28_H4",
+  "against": "off-diag vs Google 20-pair (diag_D16384_k4_p16384_s2)",
+  "median_s": 116.69999999999999,
+  "n": 30,
+  "r": 0.9892,
+  "snr": 6.81,
+  "rmse": 0.00238
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H16_c4_imax",
+  "against": "full C4 vs exact",
+  "median_s": 4.7,
+  "n": 50,
+  "r": 0.9987,
+  "snr": 19.98,
+  "rmse": 0.000973
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H16_call_L1d2caus_imax",
+  "against": "full C4 vs exact",
+  "median_s": 4.3,
+  "n": 50,
+  "r": 0.9981,
+  "snr": 16.14,
+  "rmse": 0.00122
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H16_call_cond_imax",
+  "against": "full C4 vs exact",
+  "median_s": 9.4,
+  "n": 50,
+  "r": 0.9987,
+  "snr": 19.62,
+  "rmse": 0.000964
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H16_call_imax",
+  "against": "full C4 vs exact",
+  "median_s": 2.0,
+  "n": 50,
+  "r": 0.9988,
+  "snr": 20.28,
+  "rmse": 0.000934
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H1_call_enum_imax",
+  "against": "full C4 vs exact",
+  "median_s": 36.1,
+  "n": 50,
+  "r": 0.9993,
+  "snr": 27.15,
+  "rmse": 0.000714
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H4_call_L1d2caus_imax",
+  "against": "full C4 vs exact",
+  "median_s": 1.1,
+  "n": 50,
+  "r": 0.9923,
+  "snr": 8.08,
+  "rmse": 0.00236
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H4_call_imax",
+  "against": "full C4 vs exact",
+  "median_s": 0.5,
+  "n": 50,
+  "r": 0.9969,
+  "snr": 12.74,
+  "rmse": 0.00152
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H64_call_L2d4caus_imax",
+  "against": "full C4 vs exact",
+  "median_s": 33.5,
+  "n": 50,
+  "r": 0.9983,
+  "snr": 17.11,
+  "rmse": 0.00113
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H64_call_L2d4conn_imax",
+  "against": "full C4 vs exact",
+  "median_s": 29.85,
+  "n": 50,
+  "r": 0.9998,
+  "snr": 54.79,
+  "rmse": 0.000371
+ },
+ {
+  "dataset": "fig4b_27q",
+  "run": "ccs_otoc2_q21_H64_call_imax",
+  "against": "full C4 vs exact",
+  "median_s": 8.9,
+  "n": 50,
+  "r": 0.9991,
+  "snr": 23.43,
+  "rmse": 0.000807
+ },
+ {
+  "dataset": "40q_otoc1",
+  "run": "ccs_otoc1_q29_H4+sd(H=8)",
+  "against": "vs exact",
+  "median_s": 181.7,
+  "n": 50,
+  "r": 0.9911,
+  "snr": 7.5,
+  "rmse": 0.000262
+ }
+]

@@ -11,3 +11,8 @@ __pycache__/
 
 # duplicates of the extracted sample folders
 data/*.zip
+
+# Google Willow OTOC circuits (Zenodo 15640503, CC-BY-4.0), downloaded locally
+data/willow_raw/
+# compiled statevector engine
+src/engine/*.dylib

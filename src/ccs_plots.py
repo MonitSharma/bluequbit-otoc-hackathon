@@ -51,7 +51,7 @@ def walls(C, tag):
 def fig_cover():
     fig, ax = plt.subplots(figsize=(13, 5.2)); ax.set_axis_off(); ax.set_xlim(0, 13); ax.set_ylim(0, 5.2)
     U = fsim_grid(5, 6, 10, seed=1); ops, loc = moving_frame(U)
-    p = 9; core, _ = select_core(ops, 30, p, loc[14], 24)
+    p = 9; core, _ = select_core(ops, 30, p, loc[14], 24, mode="influence_max")
     for s in range(30):
         r, c = divmod(s, 6); c = c if r % 2 == 0 else 5 - c
         x, y = 8.9 + c * 0.7, 4.3 - r * 0.7
@@ -95,7 +95,7 @@ def fig_frame():
 def fig_core():
     U = fsim_grid(5, 6, 10, seed=1); ops, loc = moving_frame(U)
     p, bl, q = 9, loc[14], 20
-    core, I = select_core(ops, 30, p, bl, q)
+    core, I = select_core(ops, 30, p, bl, q, mode="influence_max")
     bath = [a for a in range(30) if a not in core]
     cls = clusters(ops, bath, 4)
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.4))
