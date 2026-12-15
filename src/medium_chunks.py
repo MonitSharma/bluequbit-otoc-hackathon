@@ -1,7 +1,11 @@
-"""Split blog/otoc_hackathon.md into Medium-friendly chunks -> blog/medium_chunks.json"""
-import re, json, os, markdown
+"""Split a blog post into Medium-friendly chunks.
+python src/medium_chunks.py [blog/post.md] [blog/out.json]   (default: otoc_hackathon.md -> medium_chunks.json)
+"""
+import re, json, os, sys, markdown
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-md = open(f"{ROOT}/blog/otoc_hackathon.md").read()
+SRC = sys.argv[1] if len(sys.argv) > 1 else f"{ROOT}/blog/otoc_hackathon.md"
+DST = sys.argv[2] if len(sys.argv) > 2 else f"{ROOT}/blog/medium_chunks.json"
+md = open(SRC).read()
 lines = md.split("\n")
 title = lines[0].lstrip("# ").strip(); body = "\n".join(lines[1:]).strip()
 
@@ -20,13 +24,13 @@ chunks, buf = [], []
 for ln in body.split("\n"):
     m = re.match(r"!\[(.*)\]\((.*)\)", ln.strip())
     if m:
-        if "\n".join(buf).strip(): chunks.append({"type": "html", "html": markdown.markdown("\n".join(buf))})
+        if "\n".join(buf).strip(): chunks.append({"type": "html", "html": markdown.markdown("\n".join(buf), extensions=["fenced_code"])})
         chunks.append({"type": "img", "src": m.group(2), "alt": m.group(1)}); buf = []
     else:
         buf.append(ln)
-if "\n".join(buf).strip(): chunks.append({"type": "html", "html": markdown.markdown("\n".join(buf))})
+if "\n".join(buf).strip(): chunks.append({"type": "html", "html": markdown.markdown("\n".join(buf), extensions=["fenced_code"])})
 for c in chunks:
     if c["type"] == "html":
         c["html"] = c["html"].replace("<h2>", "<h3>").replace("</h2>", "</h3>").replace("<h3>", "<h3>")
-json.dump({"title": title, "chunks": chunks}, open(f"{ROOT}/blog/medium_chunks.json", "w"))
+json.dump({"title": title, "chunks": chunks}, open(DST, "w"))
 print(title, len(chunks), [c["type"][0] for c in chunks])

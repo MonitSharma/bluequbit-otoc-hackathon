@@ -14,6 +14,14 @@ No quantum hardware was used.
 
 The full write-up is in [`blog/otoc_hackathon.md`](blog/otoc_hackathon.md); figures are in `blog/figures/`.
 
+## Follow-up: coherent-core simulation
+
+After the hackathon we implemented coherent-core simulation (Bermejo & Cerezo, arXiv:2612.17283) and tested it on the fSim look-alikes. On P4 (30 qubits) it reaches corr² 0.982 on a laptop CPU, against 0.764 for our best GPU Pauli-path run. Write-up: [`blog/ccs_followup.md`](blog/ccs_followup.md).
+
+- `src/ccs.py` — the simulator (moving frame, influence-score core, stochastic bath clusters)
+- `src/ccs_bench.py` — sweeps on Y4/P4, e.g. `.venv/bin/python src/ccs_bench.py P4 q=24 H=8`
+- `src/ccs_plots.py` — figures in `blog/ccs_figures/`
+
 ## Layout
 
 - `src/runner.py` — resumable BlueQubit job runner (one result per line in `results/<C>__<tag>.jsonl`)
