@@ -1,62 +1,94 @@
-# OTOC estimation — BlueQubit Midwest Quantum Hackathon
+# OTOC
 
-Classical estimation of out-of-time-order correlators (OTOC(2)) on 4–38 qubit echo circuits
-(`U · X_b · U† · Z_q · U · X_b · U†`, then ⟨Z_q⟩). Final score: **2560 / 3000**.
-No quantum hardware was used.
+**How much of a scrambling quantum circuit do you need to simulate to predict its out-of-time-order correlator?**
 
-| Problem | Method | Score |
+Out-of-time-order correlators (OTOCs) measure how a small disturbance on one qubit spreads through a many-body quantum system. They are the observable in Google's *Quantum Echoes* experiment on the Willow chip, on 40, 65 and 95 qubits, where exact simulation quickly runs out of reach.
+
+This is an ongoing research project on estimating OTOCs with classical simulation: which methods work, when they fail, and how to tell the difference without knowing the answer. No quantum hardware is used. Everything current runs on a laptop.
+
+![40-qubit Willow circuits: predictions against references](docs/figures/01_40q_profiles.png)
+
+## Where it stands
+
+The current work rebuilds **coherent-core simulation** (CCS; Bermejo & Cerezo, [arXiv:2612.17283](https://arxiv.org/abs/2612.17283)) and tests it on the circuits Google released. CCS keeps 20–30 well-chosen qubits fully quantum and replaces the rest with a sampled classical bath.
+
+| 40-qubit Willow circuits | This work | Paper |
 |---|---|---|
-| S1–S3 | exact statevector (Qiskit Aer) | 300 / 300 |
-| G1 | exact, BlueQubit `cpu` | 300 / 300 |
-| G2 | MPS, bond dimension 128 | 540 / 600 |
-| G3 | Pauli-path GPU, transpilation level 3, tightest accepted threshold | 720 / 800 |
-| G4 | Pauli-path GPU, transpilation level 3, threshold 5e-5 (2e-5 on top circuits) | 700 / 1000 |
+| First order, against exact values (29-qubit core, 50 circuits) | SNR 8.09, RMSE 2.5e-4 | SNR 13.93, RMSE 1.6e-4 |
+| Second order, off-diagonal, against Google's classical reference (28-qubit core) | SNR 6.81, RMSE 2.4e-3 (30 of 50 circuits) | SNR 7.28, RMSE 2.2e-3 (50 circuits) |
 
-The full write-up is in [`blog/otoc_hackathon.md`](blog/otoc_hackathon.md); figures are in `blog/figures/`.
+Second order is close to the paper; first order is not there yet. The 65- and 95-qubit benchmarks have not been run. SNR = 1/√(2(1−r)), where r is the Pearson correlation across circuits.
 
-## Follow-up: coherent-core simulation
+**Findings so far**
 
-After the hackathon we implemented coherent-core simulation (Bermejo & Cerezo, arXiv:2612.17283) and tested it on the fSim look-alikes. On P4 (30 qubits) it reaches corr² 0.982 on a laptop CPU, against 0.764 for our best GPU Pauli-path run. Write-up: [`blog/ccs_followup.md`](blog/ccs_followup.md).
+- **Which qubits stay quantum matters as much as how many.** Scoring qubits by a sum over all time-ordered paths, instead of the strongest single path, cuts the 40-qubit first-order RMSE about 5× at the same core size. The gain is specific to the Willow circuits so far: on our own 25- and 30-qubit grids the two rules are about level.
+- **The classical bath is worth having, but it is an approximation.** More samples stop helping early. After that, the remaining error comes from the approximation itself.
+- **Refinements don't always transfer.** Keeping two core–bath contacts coherent halves the error on 27 qubits, but has not helped on 40.
 
-- `src/ccs.py` — the simulator (moving frame, influence-score core, stochastic bath clusters)
-- `src/ccs_bench.py` — sweeps on Y4/P4, e.g. `.venv/bin/python src/ccs_bench.py P4 q=24 H=8`
-- `src/ccs_plots.py` — figures in `blog/ccs_figures/`
+Full results, caveats and what is next: **[docs/willow.md](docs/willow.md)**.
 
-## Follow-up 2: the full method on Google's Willow circuits (in progress)
+## Write-ups
 
-We are now rebuilding the paper's full method and running it on the circuits Google released with its Willow OTOC experiment. The method covers coherent contacts, conditional averaging, nested-core control variates, an INT8 C statevector engine, the off-diagonal second-order OTOC and block estimators.
+1. [Simulating quantum chaos without a quantum computer](blog/otoc_hackathon.md): matrix product states and Pauli-path propagation on 30–38 qubit circuits, and how to calibrate a simulator when you can't see the answer.
+2. [Simulating 30 qubits by keeping only 24 of them quantum](blog/ccs_followup.md): a first, minimal CCS on circuits with known answers. On a 30-qubit fSim grid it reaches corr² 0.98, against 0.76 for our best GPU Pauli-path run.
+3. [CCS on Google's Willow circuits](docs/willow.md): the fuller method, in progress.
 
-On 40 qubits, second order at a 28-qubit core reaches SNR 6.81 against Google's reference (30 of 50 circuits), close to the paper's 7.28. First order is at 8.09 against the paper's 13.93. Status, results and how to resume: [`docs/willow.md`](docs/willow.md).
+## Code
 
-- `src/willow_io.py`, `src/willow.py` — safe loader for the release, and the Willow circuits
-- `src/ccs_refine.py` — nested-core control variates
-- `src/engine/` — C statevector engine (FP32 / INT8 blocks), compiled on first use
-- `src/otoc_diag.py` — diagonal part of the second-order OTOC, and a block estimator for first order
-- `src/willow_bench.py`, `src/willow_report.py` — resumable runs in `results/willow/`, and their scores
-- `src/test_ccs.py` — checks against exact answers
+**Coherent-core simulation**
 
-`src/ccs.py` now picks the core with the sum-over-paths rule, which works much better on the Willow circuits. `src/ccs_bench.py` and `src/ccs_plots.py` still use the earlier max-over-paths rule (`core=influence_max`), so the look-alike results and the first follow-up post reproduce as published.
+| File | What it does |
+|---|---|
+| `src/ccs.py` | The simulator: moving frame, core selection, bath clusters, sampled histories, coherent contacts, conditional averaging |
+| `src/ccs_refine.py` | Nested-core control variates |
+| `src/engine/` | C statevector engine with FP32 or blockwise INT8 storage |
+| `src/otoc_diag.py` | Diagonal part of the second-order OTOC, and a first-order block estimator |
+| `src/test_ccs.py` | Seven checks against exact answers (the last needs Google's data) |
 
-## Layout
+**Benchmarks**
 
-- `src/runner.py` — resumable BlueQubit job runner (one result per line in `results/<C>__<tag>.jsonl`)
-- `src/adaptive.py` — sequential GPU Pauli-path runner that uses the tightest threshold the server accepts per circuit
-- `src/synth.py`, `src/make_synth.py`, `src/make_proxy.py` — look-alike circuit generators (Haar chains, fSim grids, Clifford+Rz grids)
-- `src/exact_samples.py`, `src/exact_local.py` — exact reference values with Qiskit Aer
-- `src/compare.py`, `src/subcmp.py` — corr² against exact values
-- `src/blog_plots.py`, `src/cover.py` — figures for the write-up
-- `data/` — sample QASMs, look-alike circuits and exact values
-- `results/` — raw job results and logs
-- `submissions/` — submitted CSVs
+| File | What it does |
+|---|---|
+| `src/willow_io.py`, `src/willow.py` | Safe loader for Google's release, and the Willow circuits |
+| `src/willow_bench.py`, `src/willow_report.py`, `src/willow_plots.py` | Resumable runs, scores and figures |
+| `src/ccs_bench.py`, `src/ccs_plots.py` | CCS on our own 25- and 30-qubit fSim grids (write-up 2) |
 
-## Setup
+**Pauli-path and MPS study (write-up 1)**
+
+| File | What it does |
+|---|---|
+| `src/runner.py`, `src/adaptive.py` | Resumable BlueQubit job runners |
+| `src/synth.py`, `src/make_synth.py`, `src/make_proxy.py` | Test-circuit generators |
+| `src/exact_samples.py`, `src/exact_local.py`, `src/compare.py`, `src/subcmp.py` | Exact values and comparisons |
+| `src/blog_plots.py`, `src/cover.py` | Figures |
+
+`data/` holds circuits and exact values, `results/` one JSON line per simulated circuit, and `submissions/` the original hackathon entries.
+
+## Getting started
 
 ```bash
-uv venv .venv && uv pip install --python .venv/bin/python bluequbit qiskit qiskit-aer numpy matplotlib
+uv venv .venv && uv pip install --python .venv/bin/python qiskit qiskit-aer numpy scipy matplotlib bluequbit
 ```
 
-Put your BlueQubit API token in `.bq_token` (git-ignored), then for example:
+Check the simulator against exact answers, then run it on a 25-qubit grid:
 
 ```bash
-.venv/bin/python src/adaptive.py "G3:1e-5,2e-5,3e-5,5e-5,1e-4:tl=3"
+.venv/bin/python src/test_ccs.py
 ```
+```bash
+.venv/bin/python src/ccs_bench.py Y4 q=16 H=8 core=influence
+```
+
+- The C engine compiles on first use and needs macOS on Apple silicon. Elsewhere, pass `backend=aer` to `willow_bench.py`.
+- The Willow runs need Google's data release; see [docs/willow.md](docs/willow.md#data).
+- `bluequbit` and an API token in `.bq_token` (git-ignored) are only needed for the cloud jobs of write-up 1.
+
+## Origin
+
+The project began at the BlueQubit Midwest Quantum Hackathon in November 2026, which asked for OTOCs of 4–38 qubit circuits. Our entry scored 2560 of 3000 using exact simulation, MPS and GPU Pauli-path propagation. The hardest problem there, Google-style fSim grids, is what led to the current work.
+
+## Credits
+
+- **Method:** P. Bermejo and M. Cerezo, "Coherent-core simulation of out-of-time-order correlators", arXiv:2612.17283 (2026). This is an independent reimplementation.
+- **Circuits and reference values:** Google Quantum AI, Zenodo record 15640503 (CC-BY-4.0).
+- The code was written together with an AI coding assistant (Claude Code).

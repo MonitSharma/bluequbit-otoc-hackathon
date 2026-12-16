@@ -90,6 +90,10 @@ def main():
     assert r_cv < r_plain
 
     # 7. diagonal-term building block: f(R,R') on the probe's light cone equals the full statevector value
+    from willow_io import RAW
+    if not os.path.isdir(RAW):
+        print("7. skipped: needs Google's data release (see docs/willow.md)\nchecks 1-6 passed")
+        return
     from qiskit import QuantumCircuit
     from qiskit_aer import AerSimulator
     from willow import circuits, cut, _pauli

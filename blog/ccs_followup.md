@@ -181,12 +181,12 @@ All CCS runs used a 12-core MacBook, Qiskit Aer in single precision. A 20-qubit 
 
 ## Reproducing this
 
-All code is in the same repository as the hackathon work: [github.com/MonitSharma/bluequbit-otoc-hackathon](https://github.com/MonitSharma/bluequbit-otoc-hackathon).
+All code is in the OTOC project repository: [github.com/MonitSharma/bluequbit-otoc-hackathon](https://github.com/MonitSharma/bluequbit-otoc-hackathon).
 
 - `src/ccs.py`: the coherent-core simulator (moving frame, influence score, bath clusters, histories);
 - `src/ccs_bench.py`: runs a sweep on Y4 or P4 and scores it, e.g. `python src/ccs_bench.py P4 q=24 H=8`;
 - `src/ccs_plots.py`: every figure in this post.
 
-The numbers in this post use the max-over-paths core rule, which is still the default in `src/ccs_bench.py`. The next stage of this work, the paper's full method on Google's Willow circuits, is documented in [`docs/willow.md`](../docs/willow.md).
+The numbers in this post use the max-over-paths core rule, which is still the default in `src/ccs_bench.py`. A sum-over-paths rule (`core=influence`) works much better on Google's 40-qubit circuits, but not on these grids. The next stage of this work, the paper's full method on Google's Willow circuits, is documented in [`docs/willow.md`](../docs/willow.md).
 
 *Paper: P. Bermejo and M. Cerezo, "Coherent-core simulation of out-of-time-order correlators", arXiv:2612.17283 (2026). No quantum hardware was used. The implementation was written together with an AI coding assistant (Claude Code).*

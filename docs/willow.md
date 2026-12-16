@@ -1,8 +1,10 @@
 # Coherent-core simulation on Google's Willow OTOC circuits
 
-Status: work in progress (paused 2026-12-15). This note records what is built, what has been measured, and how to resume.
+Status: work in progress, paused 2026-12-15. This note records what is built, what has been measured, and how to resume.
 
-We are reimplementing the full method of Bermejo & Cerezo, "Coherent-core simulation of out-of-time-order correlators" (arXiv:2612.17283), and testing it on the circuits Google released with its Willow OTOC experiment.
+![40-qubit predictions against references](figures/01_40q_profiles.png)
+
+We are reimplementing the method of Bermejo & Cerezo, "Coherent-core simulation of out-of-time-order correlators" (arXiv:2612.17283), and testing it on the circuits Google released with its Willow OTOC experiment.
 - **Phase 1:** the paper's refinements, checked against exact answers.
 - **Phase 2:** a fast INT8 blockwise statevector engine.
 - **Phase 3:** the paper's 40-, 65- and 95-qubit benchmarks.
@@ -17,7 +19,7 @@ The release ships pickled circuits. `src/willow_io.py` reads them with a restric
 
 | Dataset | Qubits | Circuits | Reference used here |
 |---|---|---|---|
-| `fig4b_18q` … `fig4b_36q` | 18–36 | 50 each | Exact full second-order OTOC, computed here with Aer (27 qubits) |
+| `fig4b_18q` … `fig4b_36q` | 18–36 | 50 each | Google's off-diagonal values. For 27 qubits we also computed the exact full second-order OTOC with Aer |
 | `40q_otoc1` | 40 | 50 | Google's exact first-order values |
 | `40q_otoc2` | 40 | 50 | Google's off-diagonal reference: full minus the mean over 20 random Pauli pairs |
 | `65q_otoc2` | 65 | 50 | Experiment |
@@ -50,7 +52,7 @@ The setup is 50 `fig4b_27q` circuits with a 21-qubit core, scored against the ex
 | Plain | 4 | 12.7 | 1.5e-3 | 0.5 |
 | Plain | 16 | 20.3 | 9.3e-4 | 2.0 |
 | Plain | 64 | 23.4 | 8.1e-4 | 8.9 |
-| Exact sum over all histories | all 128 | 27.2 | 7.1e-4 | 36 |
+| Exact sum over all histories | all 256 | 27.2 | 7.1e-4 | 36 |
 | Coherent contacts, causal, L=1 | 16 | 16.1 | 1.2e-3 | 4.3 |
 | Coherent contacts, causal, L=2 | 64 | 17.1 | 1.1e-3 | 34 |
 | **Coherent contacts, connected, L=2** | 64 | **54.8** | **3.7e-4** | 30 |
@@ -58,18 +60,22 @@ The setup is 50 `fig4b_27q` circuits with a 21-qubit core, scored against the ex
 | Bath clusters of up to 4 qubits (others: one cluster) | 16 | 20.0 | 9.7e-4 | 4.7 |
 
 - On 27 qubits, connected coherent contacts are the one refinement that changes the picture. Causal selection makes things worse.
-- The paper reaches SNR 81 with two contacts and the whole bath treated exactly.
+- The paper reports SNR 81 with two coherent contacts on its 27-qubit set. Ours is 54.8.
+
+![Refinements on 27 qubits](figures/03_27q_refinements.png)
 
 ## Phase 2: the engine
 
-On 40-qubit cores, the C engine agrees with Aer to 2.6e-6 (FP32) and about 1e-5 (INT8).
+The FP32 engine agrees with Aer to 2.6e-6 in the test suite. INT8 rounding depends on the circuit: on the Willow circuits it stays within about 1e-5 of FP32, but on one small test grid the error reached 3e-3. Check it against FP32 before using it on a new family of circuits.
+
+Times for the same calculation on a 40-qubit circuit:
 
 | Core | Aer | Engine, FP32 | Engine, INT8 |
 |---|---|---|---|
 | q=24 | 8.0 s | 1.5 s | 1.6 s |
 | q=26 | 23.3 s | 6.6 s | 6.7 s |
 
-INT8 uses 2.125 bytes per amplitude, so cores of 31–32 qubits fit in 36 GB. The engine is still compute-bound at about a third of what the chip can do: 12 threads give only 5–7× the speed of one.
+INT8 uses 2.125 bytes per amplitude, so a 32-qubit core takes about 9 GB. We have not run one that large. Twelve threads give 5–7× the speed of one.
 
 ## Phase 3: 40 qubits, against the paper's Table I
 
@@ -86,15 +92,27 @@ All runs use 4 bath histories and the new core rule unless noted. The second-ord
 | Second order, off-diagonal vs Google | q=28 | 30 of 50 | 6.81 | 2.38e-3 | **7.28** (2.24e-3) |
 | Second order, off-diagonal vs Google | q=29 | not run yet | | | **8.20** (2.06e-3) |
 
-Second order at q=28 is close to the paper's q=28 result. First order is still well short of it.
+Second order at q=28 is close to the paper's q=28 result, on the 30 circuits run so far. Its values are still about 10% too large (slope 1.11), which SNR does not see. First order is well short of the paper.
 
 ### What we learned
 
-1. **The core-selection rule was the biggest error.** The paper passes influence between interacting qubits "with a factor of 1/2". We first implemented that as the strongest single path (a max). Read as a sum over all time-ordered paths, weighted by 2^−hops and renormalised after every gate, it gives 3.8× lower RMSE on 40-qubit first order at q=24 (5.1e-3 → 1.35e-3). It also removes a bias that made our second-order values about 1.75× too large. The factor 1/2 beats 0.25, 1 and 2. `select_core(mode="influence")` now uses the sum rule; `mode="influence_max"` keeps the old one.
-2. **The diagonal term is noisier than its per-pair error suggests.** On 18 qubits we compared it with a 400-pair twirl average. With our original setting (2-qubit blocks, 2048-string pool) its RMSE is 2.7e-3, and the per-pair standard error badly understates the error between seeds. Blocks of 4 qubits and a larger pool bring it to about 1.3e-3. Blocks of 5 qubits are no better and 20–40× slower. After averaging 6 seeds, about 1.7e-3 of error remains, which is the block approximation itself. On 40 qubits the two seeds differ by only 3e-4 per circuit, small next to the second-order RMSE.
-3. **Google's 40-qubit second-order reference is itself noisy.** It uses 20 Pauli pairs that were not released. On 18 qubits, Google's implied diagonal differs from a 400-pair twirl by an RMSE of 4.9e-3. Even the exact off-diagonal value reaches only SNR ≈ 11 against it there.
-4. **What limits first order now is systematic error, not history noise.** Two independent batches of 4 histories agree to about 7e-5 on most circuits, but a few circuits swing by 5–6e-4. Going from q=28 to q=29 does not lower the error. Circuits 1, 2 and 4 are off by −2 to −5e-4 in every variant, which points at which qubits are in the core rather than how the bath is sampled.
-5. **Connected coherent contacts did not help at 40 qubits,** unlike on 27. They steady the histories, but they twice made individual circuits much worse, and they double the cost. Treating the whole bath as one cluster gave a 17% lower RMSE at no extra cost (10 circuits).
+1. **The core-selection rule was the biggest error.** The paper passes influence between interacting qubits with a factor of 1/2, but does not spell out how several paths combine. We first kept the strongest single path (a max). Summing over all time-ordered paths, weighted by 2^−hops and renormalised after every gate, works much better. We chose the rule and checked the factor (1/2 beats 0.25, 1 and 2) on first-order circuits 0–9 at q=24, where RMSE fell from 5.1e-3 to 1.35e-3. On circuits 10–21, which were not used for that choice, RMSE at q=28 fell from 1.38e-3 to 3.0e-4.
+
+   ![Two core rules on the same circuits](figures/02_core_rule.png)
+
+   On our own 25- and 30-qubit grids the gain does not appear: the two rules are about level, and the max is slightly better on P4. `select_core(mode="influence")` uses the sum; `mode="influence_max"` keeps the max.
+
+   | Our grids, 8 histories | Max: corr², RMSE | Sum: corr², RMSE |
+   |---|---|---|
+   | Y4, 25 qubits, q=16 | 0.650, 7.5e-2 | 0.657, 7.1e-2 |
+   | Y4, 25 qubits, q=20 | 0.983, 1.6e-2 | 0.982, 1.6e-2 |
+   | P4, 30 qubits, q=20 | 0.913, 3.9e-3 | 0.894, 4.4e-3 |
+
+2. **The diagonal term is noisier than its per-pair error suggests.** On 18 qubits (10 circuits) we compared it with a 400-pair twirl average. Two-qubit blocks with a 2048-string pool give an RMSE of 2.7e-3. Four-qubit blocks with a 16,384-string pool give 2.0e-3 over six seeds, and 1.7e-3 remains after averaging those seeds, which points to the block approximation itself. Five-qubit blocks are no better and more than 20× slower. On 40 qubits two seeds differ by only about 3e-4 per circuit, but that does not measure the block error there.
+3. **Google's second-order values don't fully match our twirl average, and we don't know why.** Their released values subtract a mean over 20 random Pauli pairs. On the same 10 circuits of the 18-qubit set, the diagonal implied by those values differs from our 400-pair average by an RMSE of 4.9e-3. Two circuits are off by about 0.01, several times more than 20-pair sampling noise should allow. Second-order scores carry this uncertainty.
+4. **First order is limited by more than sampling noise.** Two independent batches of 4 histories put the noise of one batch at about 1.4e-4 RMS, against a total RMSE of 2.5e-4 and 3.1e-4. Pooling them gives 2.6e-4, no better than the first batch alone. Going from q=28 to q=29 does not help either. Circuits 1, 2 and 4 are low in every q=29 variant, which suggests looking at which qubits are in the core.
+5. **Connected coherent contacts have not helped at 40 qubits,** unlike on 27. Over 10 first-order circuits the RMSE rose from 2.15e-4 to 3.5e-4, most of it from circuit 0, at twice the cost. This run used INT8 and its baseline FP32, but that is not the cause: without contacts, INT8 and FP32 agree on circuit 0 to 2e-6.
+6. **One cluster for the whole bath may help a little.** RMSE was 1.8e-4 against 2.15e-4 on the same 10 circuits, at no extra cost. That is too few circuits to be sure.
 
 ## Resuming
 
@@ -104,11 +122,12 @@ The runs are resumable per circuit. Paused at the time of writing:
 .venv/bin/python src/willow_bench.py 40q_otoc2 ccs q=28 H=4 ids=10-49    # 30 of 50 done
 .venv/bin/python src/willow_bench.py 40q_otoc2 ccs q=29 H=4              # about 4 min per circuit
 .venv/bin/python src/willow_report.py
+.venv/bin/python src/willow_plots.py
 ```
 
 Still to do:
 - **First order:** the one-cluster bath on all 50 circuits at q=29 (`cmax=all`), and a look at core choice for the circuits with persistent error.
-- **65 and 95 qubits:** diagonal term, nested control variates, CCS, and the block estimator. These commands are scripted in `willow_bench.py`'s docstring.
+- **65 and 95 qubits:** diagonal term, nested control variates, CCS, and the block estimator. The modes are described in `willow_bench.py`'s docstring.
 - **27 qubits:** rerun the Phase 1 table with the new core rule.
 
 Run the tests with `.venv/bin/python src/test_ccs.py`.
