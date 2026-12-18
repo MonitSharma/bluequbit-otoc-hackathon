@@ -34,10 +34,10 @@ def fig_profiles():
     """40-qubit predictions and references, circuit by circuit."""
     fig, axs = plt.subplots(2, 1, figsize=(10, 6.8), gridspec_kw=dict(hspace=0.5))
     R = np.asarray(reference("40q_otoc1")); v = values("40q_otoc1", "ccs_otoc1_q29_H4")
-    R2 = np.asarray(reference("40q_otoc2")); full = values("40q_otoc2", "ccs_otoc2_q28_H4"); D = values("40q_otoc2", DIAG)
+    R2 = np.asarray(reference("40q_otoc2")); full = values("40q_otoc2", "ccs_otoc2_q29_H4"); D = values("40q_otoc2", DIAG)
     off = {i: full[i] - D[i] for i in full if i in D}
     for ax, ref, d, lab, title in [(axs[0], R, v, "Exact (Google)", "First order, 29-qubit core"),
-                                   (axs[1], R2, off, "Google's classical reference", "Second order, off-diagonal, 28-qubit core")]:
+                                   (axs[1], R2, off, "Google's classical reference", "Second order, off-diagonal, 29-qubit core")]:
         ids = np.array(sorted(d)); y = np.array([d[i] for i in ids]); snr, rmse = stats(y, ref[ids])
         ax.plot(range(len(ref)), ref * 1e3, "--", color=INK, lw=1.4, label=lab)
         ax.plot(ids, y * 1e3, "o", color=BLUE, ms=6.5, mec="white", mew=1, label="This work")

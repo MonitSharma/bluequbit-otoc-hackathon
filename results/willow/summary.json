@@ -123,21 +123,21 @@
   "dataset": "40q_otoc2",
   "run": "ccs_otoc2_q29_H4",
   "against": "off-diag vs Google 20-pair (diag_D16384_k2)",
-  "median_s": 382.6,
-  "n": 13,
-  "r": 0.9912,
-  "snr": 7.52,
-  "rmse": 0.00195
+  "median_s": 295.8,
+  "n": 50,
+  "r": 0.9935,
+  "snr": 8.8,
+  "rmse": 0.002
  },
  {
   "dataset": "40q_otoc2",
   "run": "ccs_otoc2_q29_H4",
   "against": "off-diag vs Google 20-pair (diag_D16384_k4_p16384_s2)",
-  "median_s": 382.6,
-  "n": 13,
-  "r": 0.9921,
-  "snr": 7.95,
-  "rmse": 0.00235
+  "median_s": 295.8,
+  "n": 50,
+  "r": 0.9935,
+  "snr": 8.8,
+  "rmse": 0.00189
  },
  {
   "dataset": "fig4b_27q",

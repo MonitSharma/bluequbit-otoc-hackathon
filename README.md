@@ -15,9 +15,9 @@ The current work rebuilds **coherent-core simulation** (CCS; Bermejo & Cerezo, [
 | 40-qubit Willow circuits | This work | Paper |
 |---|---|---|
 | First order, against exact values (29-qubit core, 50 circuits) | SNR 8.09, RMSE 2.5e-4 | SNR 13.93, RMSE 1.6e-4 |
-| Second order, off-diagonal, against Google's classical reference (28-qubit core) | SNR 5.51, RMSE 2.5e-3 (50 circuits) | SNR 7.28, RMSE 2.2e-3 (50 circuits) |
+| Second order, off-diagonal, against Google's classical reference (29-qubit core, 50 circuits) | **SNR 8.80, RMSE 1.9e-3** | SNR 8.20, RMSE 2.1e-3 |
 
-On 27 qubits we now match the paper (below). At 40 qubits second order is within 13% of the paper's error, though its SNR is lower; first order is not there yet. The 65- and 95-qubit benchmarks have not been run. SNR = 1/√(2(1−r)), where r is the Pearson correlation across circuits.
+On 27 qubits we match the paper (below), and at 40 qubits second order is slightly ahead of it. First order is not there yet. The 65- and 95-qubit benchmarks have not been run. SNR = 1/√(2(1−r)), where r is the Pearson correlation across circuits.
 
 **Findings so far**
 

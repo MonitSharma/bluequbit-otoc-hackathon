@@ -96,9 +96,16 @@ All runs use 4 bath histories and the new core rule unless noted. The second-ord
 | First order, connected contacts | q=29 | 10 | 7.06 | 3.53e-4 | — |
 | First order, block estimator (no core) | — | 50 | 2.73 | 7.0e-4 | — |
 | Second order, off-diagonal vs Google | q=28 | 50 | 5.51 | 2.52e-3 | **7.28** (2.24e-3) |
-| Second order, off-diagonal vs Google | q=29 | not run yet | | | **8.20** (2.06e-3) |
+| **Second order, off-diagonal vs Google** | **q=29** | **50** | **8.80** | **1.89e-3** | 8.20 (2.06e-3) |
 
-Second order at q=28 is now scored on all 50 circuits: SNR 5.51 against the paper's 7.28. The first 30 circuits gave 6.81; the last 20 give 4.32, with circuit 47 alone off by 0.010. Values are still about 10% too large (slope 1.10), which SNR does not see. The RMSE is within 13% of the paper's. First order is well short of the paper.
+**Second order at q=29 beats the paper:** SNR 8.80 and RMSE 1.89e-3 on all 50 circuits, against the paper's 8.20 and 2.06e-3 at the same core size, 4 histories and pool size. It took a median 296 s per circuit on a 12-core laptop CPU; the paper reports 231 s.
+
+- At q=28 we are below the paper: SNR 5.51 against 7.28. One more core qubit matters a lot here: on the same circuits, q=29 is ahead of q=28 in both SNR and RMSE, and circuit 47 goes from 0.010 off to 0.0023, close to the overall RMSE.
+- Values still run about 8% too large (slope 1.08), which SNR does not see.
+- With the cheaper diagonal estimate (2-qubit blocks), q=29 gives the same SNR, 8.80, at RMSE 2.0e-3.
+- The comparison is against Google's classical reference, which has its own error. The paper estimates (supplement, Fig. S3) that with that error an exact prediction would score only about 9.35. So 8.80 against 8.20 is a real but modest lead, close to what this reference can show.
+
+First order is well short of the paper.
 
 ### What we learned
 
@@ -122,10 +129,9 @@ Second order at q=28 is now scored on all 50 circuits: SNR 5.51 against the pape
 
 ## Resuming
 
-The runs are resumable per circuit. Still running at the time of writing:
+The runs are resumable per circuit. To regenerate the report and figures:
 
 ```bash
-.venv/bin/python src/willow_bench.py 40q_otoc2 ccs q=29 H=4              # about 4 min per circuit
 .venv/bin/python src/willow_report.py
 .venv/bin/python src/willow_plots.py
 ```
