@@ -315,19 +315,32 @@ def contacts(P, core):
     return [i for i in P.zz_idx if (P.ops[i][1] in cs) != (P.ops[i][2] in cs)]
 
 
-def run_history(P, core, cls, r, coherent=(), force=None):
+def run_history(P, core, cls, r, coherent=(), force=None, outcomes=None):
     """Sample one history. Returns (core op list, info).
 
     coherent: op indices of contacts kept quantum (S2.2); their clusters track the bath frame.
     force:    (op index, outcome x) to force at one sampled contact (conditional averaging, Eq. 18);
               the coordinate the sampled branch would produce is reused for later draws.
+    outcomes: fix every projection outcome in order instead of sampling (exact enumeration with
+              coherent contacts). info["prob"] is then the Born probability of this history; it
+              stops early, with prob 0, at an impossible outcome. info["n_draws"] counts projections.
     """
     idx = {a: i for i, a in enumerate(core)}
     coh = set(coherent)
     coh_labels = {P.ops[i][1] if P.ops[i][1] not in idx else P.ops[i][2] for i in coh}
     cl = [_Cluster(c, r[j], frame=any(a in coh_labels for a in c)) for j, c in enumerate(cls)]
     owner = {a: c for c in cl for a in c.labels}
-    out, info = [], {"logp": 0.0, "frames": {}, "p_forced": None}
+    out, info = [], {"logp": 0.0, "frames": {}, "p_forced": None, "prob": 1.0, "n_draws": 0}
+
+    def pick(C, e):
+        """Outcome at bath qubit e: sampled from the cluster's coordinate, or taken from `outcomes`."""
+        x, rnext, p0 = C.draw(e)
+        k = info["n_draws"]; info["n_draws"] += 1
+        if outcomes is None:
+            return x, rnext, p0
+        x = int(outcomes[k])
+        info["prob"] *= p0 if x == 0 else 1 - p0
+        return x, C.r, p0
     for oi, o in enumerate(P.ops):
         if o[0] == "1q":
             a = o[1]
@@ -347,7 +360,10 @@ def run_history(P, core, cls, r, coherent=(), force=None):
                 info["frames"][oi] = (C, C.frame_matrix().copy(), e)
                 out.append(("coh", idx[c], oi, g))
                 continue
-            x, rnext, p0 = C.draw(e)
+            x, rnext, p0 = pick(C, e)
+            if info["prob"] < 1e-14:
+                info["prob"] = 0.0
+                return out, info
             if force is not None and force[0] == oi:
                 info["p_forced"] = p0 if force[1] == 0 else 1 - p0
                 x = force[1]
@@ -360,7 +376,10 @@ def run_history(P, core, cls, r, coherent=(), force=None):
         else:
             for e in (a, b):
                 C = owner[e]
-                x, C.r, _ = C.draw(e)
+                x, C.r, _ = pick(C, e)
+                if info["prob"] < 1e-14:
+                    info["prob"] = 0.0
+                    return out, info
                 C.collapse(e, x)
     return out, info
 
@@ -628,7 +647,7 @@ def ccs_problem(P, q, H=4, cmax=4, seed=0, no_bath=False, precision="single", co
                 for o in P.ops if all(x in idx for x in o[1:-1])]
         jobs.add(cops); v = jobs.values()
         return v[0], v, info
-    if enumerate_all:
+    if enumerate_all and not L:
         ws = []
         for pr, cops in enumerate_histories(P, core, cls):
             ws.append(pr); jobs.add(cops)
@@ -637,6 +656,19 @@ def ccs_problem(P, q, H=4, cmax=4, seed=0, no_bath=False, precision="single", co
         return float(np.dot(ws, vals) / np.sum(ws)), vals, info
     coh = select_contacts(P, core, cls, L, prescription) if L else []
     info["coherent"] = coh
+    if enumerate_all:
+        # every outcome sequence at the projected (non-coherent) contacts, weighted by its probability
+        m = run_history(P, core, cls, np.full(len(cls), 0.5), coh)[1]["n_draws"]
+        if 2 ** m > 4096:
+            raise RuntimeError(f"2^{m} histories")
+        ws = []
+        for xs in itertools.product((0, 1), repeat=m):
+            cops, inf = run_history(P, core, cls, np.full(len(cls), 0.5), coh, outcomes=xs)
+            if inf["prob"] > 0:
+                ws.append(inf["prob"]); jobs.add(cops, _compress(inf, dE) if coh else None)
+        vals = jobs.values()
+        info["weights"] = ws
+        return float(np.dot(ws, vals) / np.sum(ws)), vals, info
     R = sobol if sobol is not None else qmc.Sobol(d=len(cls), scramble=True, seed=seed).random(H)
     forced = []
     fc = None

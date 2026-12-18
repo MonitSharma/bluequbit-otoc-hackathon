@@ -45,7 +45,7 @@ SNR is defined as in the paper and in Google's work: SNR = 1/√(2(1−r)). It i
 
 ## Phase 1: refinements, checked on 27 qubits
 
-The setup is 50 `fig4b_27q` circuits with a 21-qubit core, scored against the exact full second-order OTOC. These runs use the **old** core rule (see below); their result files end in `_imax`.
+The setup is 50 `fig4b_27q` circuits with a 21-qubit core, scored against the exact full second-order OTOC. Unless marked, these runs use the **old** core rule (see below); their result files end in `_imax`.
 
 | Variant | Histories | SNR | RMSE | Seconds per circuit |
 |---|---|---|---|---|
@@ -55,12 +55,18 @@ The setup is 50 `fig4b_27q` circuits with a 21-qubit core, scored against the ex
 | Exact sum over all histories | all 256 | 27.2 | 7.1e-4 | 36 |
 | Coherent contacts, causal, L=1 | 16 | 16.1 | 1.2e-3 | 4.3 |
 | Coherent contacts, causal, L=2 | 64 | 17.1 | 1.1e-3 | 34 |
-| **Coherent contacts, connected, L=2** | 64 | **54.8** | **3.7e-4** | 30 |
+| Coherent contacts, connected, L=2 | 64 | 54.8 | 3.7e-4 | 30 |
+| Coherent contacts, connected, L=2 | all 64, summed exactly | 71.4 | 2.7e-4 | 29 |
+| **Coherent contacts, connected, L=2, new core rule** | all 64, summed exactly | **80.0** | **2.4e-4** | 31 |
+| Exact sum over all histories, new core rule | all 256 | 24.8 | 8.4e-4 | 72 |
 | Conditional averaging | 16 | 19.6 | 9.6e-4 | 9.4 |
 | Bath clusters of up to 4 qubits (others: one cluster) | 16 | 20.0 | 9.7e-4 | 4.7 |
 
 - On 27 qubits, connected coherent contacts are the one refinement that changes the picture. Causal selection makes things worse.
-- The paper reports SNR 81 with two coherent contacts on its 27-qubit set. Ours is 54.8.
+- **This reproduces the paper's 27-qubit result.** With two connected contacts, the new core rule, and an exact sum over the 64 remaining histories, we get SNR 80.0 and RMSE 2.4e-4. The paper reports 81.0 and 2.3e-4.
+- The earlier gap (54.8 against 81) had two causes. Sampling 64 histories instead of summing them exactly cost the most: SNR went from 54.8 to 71.4. The core rule cost the rest, from 71.4 to 80.0.
+- With the new core rule, the plain exact sum gives SNR 24.8 and RMSE 8.4e-4. Those are exactly the paper's numbers for that setting, which suggests the paper scores qubits the same way. With the old rule that baseline is better (27.1), so the best core rule depends on whether contacts are used.
+- The exact sum fixes each history's outcomes in turn and weights it by its Born probability (`run_history(..., outcomes=...)` in `ccs.py`). The test suite checks it against the older enumeration and against 4096 sampled histories.
 
 ![Refinements on 27 qubits](figures/03_27q_refinements.png)
 
@@ -89,10 +95,10 @@ All runs use 4 bath histories and the new core rule unless noted. The second-ord
 | First order, whole bath as one cluster | q=29 | 10 | 8.62 | 1.79e-4 | — |
 | First order, connected contacts | q=29 | 10 | 7.06 | 3.53e-4 | — |
 | First order, block estimator (no core) | — | 50 | 2.73 | 7.0e-4 | — |
-| Second order, off-diagonal vs Google | q=28 | 30 of 50 | 6.81 | 2.38e-3 | **7.28** (2.24e-3) |
+| Second order, off-diagonal vs Google | q=28 | 50 | 5.51 | 2.52e-3 | **7.28** (2.24e-3) |
 | Second order, off-diagonal vs Google | q=29 | not run yet | | | **8.20** (2.06e-3) |
 
-Second order at q=28 is close to the paper's q=28 result, on the 30 circuits run so far. Its values are still about 10% too large (slope 1.11), which SNR does not see. First order is well short of the paper.
+Second order at q=28 is now scored on all 50 circuits: SNR 5.51 against the paper's 7.28. The first 30 circuits gave 6.81; the last 20 give 4.32, with circuit 47 alone off by 0.010. Values are still about 10% too large (slope 1.10), which SNR does not see. The RMSE is within 13% of the paper's. First order is well short of the paper.
 
 ### What we learned
 
@@ -116,10 +122,9 @@ Second order at q=28 is close to the paper's q=28 result, on the 30 circuits run
 
 ## Resuming
 
-The runs are resumable per circuit. Paused at the time of writing:
+The runs are resumable per circuit. Still running at the time of writing:
 
 ```bash
-.venv/bin/python src/willow_bench.py 40q_otoc2 ccs q=28 H=4 ids=10-49    # 30 of 50 done
 .venv/bin/python src/willow_bench.py 40q_otoc2 ccs q=29 H=4              # about 4 min per circuit
 .venv/bin/python src/willow_report.py
 .venv/bin/python src/willow_plots.py
@@ -128,7 +133,6 @@ The runs are resumable per circuit. Paused at the time of writing:
 Still to do:
 - **First order:** the one-cluster bath on all 50 circuits at q=29 (`cmax=all`), and a look at core choice for the circuits with persistent error.
 - **65 and 95 qubits:** diagonal term, nested control variates, CCS, and the block estimator. The modes are described in `willow_bench.py`'s docstring.
-- **27 qubits:** rerun the Phase 1 table with the new core rule.
 
 Run the tests with `.venv/bin/python src/test_ccs.py`.
 

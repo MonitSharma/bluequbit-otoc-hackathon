@@ -15,15 +15,16 @@ The current work rebuilds **coherent-core simulation** (CCS; Bermejo & Cerezo, [
 | 40-qubit Willow circuits | This work | Paper |
 |---|---|---|
 | First order, against exact values (29-qubit core, 50 circuits) | SNR 8.09, RMSE 2.5e-4 | SNR 13.93, RMSE 1.6e-4 |
-| Second order, off-diagonal, against Google's classical reference (28-qubit core) | SNR 6.81, RMSE 2.4e-3 (30 of 50 circuits) | SNR 7.28, RMSE 2.2e-3 (50 circuits) |
+| Second order, off-diagonal, against Google's classical reference (28-qubit core) | SNR 5.51, RMSE 2.5e-3 (50 circuits) | SNR 7.28, RMSE 2.2e-3 (50 circuits) |
 
-Second order is close to the paper; first order is not there yet. The 65- and 95-qubit benchmarks have not been run. SNR = 1/√(2(1−r)), where r is the Pearson correlation across circuits.
+On 27 qubits we now match the paper (below). At 40 qubits second order is within 13% of the paper's error, though its SNR is lower; first order is not there yet. The 65- and 95-qubit benchmarks have not been run. SNR = 1/√(2(1−r)), where r is the Pearson correlation across circuits.
 
 **Findings so far**
 
 - **Which qubits stay quantum matters as much as how many.** Scoring qubits by a sum over all time-ordered paths, instead of the strongest single path, cuts the 40-qubit first-order RMSE about 5× at the same core size. The gain is specific to the Willow circuits so far: on our own 25- and 30-qubit grids the two rules are about level.
 - **The classical bath is worth having, but it is an approximation.** More samples stop helping early. After that, the remaining error comes from the approximation itself.
-- **Refinements don't always transfer.** Keeping two core–bath contacts coherent halves the error on 27 qubits, but has not helped on 40.
+- **On 27 qubits we reproduce the paper's best result.** Two coherent core–bath contacts with an exact sum over histories give SNR 80.0 and RMSE 2.4e-4, against the paper's 81.0 and 2.3e-4.
+- **Refinements don't always transfer.** The same contacts have not helped on 40 qubits so far.
 
 Full results, caveats and what is next: **[docs/willow.md](docs/willow.md)**.
 

@@ -73,20 +73,21 @@ def fig_refinements():
     ex = values("fig4b_27q", "exact_otoc2")
     rows = [("Plain, 4 histories", "H4_call_imax"), ("Plain, 16 histories", "H16_call_imax"), ("Plain, 64 histories", "H64_call_imax"),
             ("Exact sum over histories", "H1_call_enum_imax"), ("Conditional averaging, 16", "H16_call_cond_imax"),
-            ("Coherent contacts (causal), 64", "H64_call_L2d4caus_imax"), ("Coherent contacts (connected), 64", "H64_call_L2d4conn_imax")]
+            ("Coherent contacts (causal), 64", "H64_call_L2d4caus_imax"), ("Coherent contacts (connected), 64", "H64_call_L2d4conn_imax"),
+            ("Contacts (connected), exact sum", "H1_call_enum_L2d4conn_imax"), ("Same, new core rule", "H1_call_enum_L2d4conn")]
     ys = []
     for _, t in rows:
         d = values("fig4b_27q", f"ccs_otoc2_q21_{t}"); ids = sorted(d)
         ys.append(stats(np.array([d[i] for i in ids]), np.array([ex[i] for i in ids]))[1] * 1e3)
-    fig, ax = plt.subplots(figsize=(8.6, 3.9))
+    fig, ax = plt.subplots(figsize=(8.6, 4.5))
     best = int(np.argmin(ys))
     ax.barh(range(len(rows)), ys, height=0.58, color=[BLUE if i == best else "#b9b8b2" for i in range(len(rows))])
     for i, y in enumerate(ys):
         ax.text(y + 0.02, i, f"{y:.2f}", va="center", fontsize=10, color=INK2)
     ax.set_yticks(range(len(rows)), [r[0] for r in rows]); ax.invert_yaxis(); ax.grid(axis="y", visible=False); ax.set_axisbelow(True)
     ax.set_xlabel("RMSE against exact (×10⁻³), lower is better"); ax.set_xlim(0, max(ys) * 1.12)
-    ax.set_title("Keeping two core–bath contacts coherent helps most on 27 qubits")
-    note(fig, "Full second-order OTOC, 50 circuits, 21-qubit core, whole bath as one cluster, earlier core rule.", y=-0.04)
+    ax.set_title("Coherent contacts plus an exact history sum reach the paper's 27-qubit result")
+    note(fig, "Full second-order OTOC, 50 circuits, 21-qubit core, whole bath as one cluster. Earlier core rule except the last bar. Paper: RMSE 0.23.", y=-0.04)
     save(fig, "03_27q_refinements")
 
 

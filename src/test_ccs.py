@@ -53,6 +53,21 @@ def main():
     print(f"3. coherent contacts: L={L} (all), dE=8 (full 3-qubit bath): {vc:.10f} vs exact {ex:.10f}")
     assert abs(vc - ex) < 1e-8
 
+    # 3b. exact enumeration with coherent contacts: forced outcomes reproduce the plain enumeration
+    #     (no contacts), and with two contacts agree with many sampled histories
+    import itertools
+    from ccs import run_history
+    m = run_history(P, core, cls, np.full(len(cls), 0.5))[1]["n_draws"]
+    hs = [run_history(P, core, cls, np.full(len(cls), 0.5), outcomes=x) for x in itertools.product((0, 1), repeat=m)]
+    pf = np.array([inf["prob"] for _, inf in hs])
+    from ccs import enumerate_histories
+    pe = sorted(pr for pr, _ in enumerate_histories(P, core, cls))
+    vk, _, ik = ccs_problem(P, q=6, enumerate_all=True, core=core, cls=cls, L=2, dE=4, precision="double")
+    vk2, _, _ = ccs_problem(P, q=6, H=4096, core=core, cls=cls, L=2, dE=4, precision="double")
+    print(f"3b. forced outcomes: {int((pf > 0).sum())} histories, max prob diff {np.max(np.abs(np.sort(pf[pf > 0]) - pe)):.1e}; "
+          f"L=2 exact sum over {len(ik['weights'])} histories {vk:.5f} vs 4096 Sobol {vk2:.5f}")
+    assert np.allclose(np.sort(pf[pf > 0]), pe, atol=1e-12) and abs(vk - vk2) < 5e-3
+
     errs = {}
     for name, kw in [("plain", {}), ("L=2 connected", dict(L=2, dE=4)), ("cond. avg", dict(cond_avg=True))]:
         e = []
